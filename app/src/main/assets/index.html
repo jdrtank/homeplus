@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#176b55"><title>비표 계산기</title>
+<style>
+:root{font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;color:#17211d;background:#f3f6f4}*{box-sizing:border-box}body{margin:0;padding:22px 16px;max-width:520px;margin:auto}.app{background:#fff;border-radius:22px;padding:22px;box-shadow:0 5px 24px #173d2c12}h1{font-size:25px;margin:0 0 6px}.sub{color:#68766f;font-size:14px;margin:0 0 24px}.label{display:block;font-weight:700;font-size:14px;margin:16px 0 7px}input{width:100%;border:1px solid #d6dfda;border-radius:12px;padding:15px;font-size:20px;background:#fbfdfb;color:#17211d}button{width:100%;border:0;border-radius:12px;background:#176b55;color:#fff;font-size:17px;font-weight:700;padding:16px;margin-top:18px}.hint{font-size:12px;color:#738078;margin-top:8px}.result{display:none;margin-top:22px;border-top:1px solid #e7ece9;padding-top:20px}.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #edf1ee}.muted{color:#6d7a73}.last{background:#eaf5ef;border-radius:14px;padding:16px;margin-top:16px}.last small{color:#517061}.last strong{display:block;color:#176b55;font-size:25px;margin-top:4px}.discard{background:#fff0ed;border-radius:14px;padding:16px;margin-top:10px}.discard small{color:#a64b3d}.discard strong{display:block;color:#b83224;font-size:25px;margin-top:4px}.error{display:none;color:#b42318;background:#fff0ed;border-radius:10px;padding:12px;margin-top:14px;font-size:14px}.foot{font-size:12px;color:#7a867f;text-align:center;margin:18px 4px 0;line-height:1.6}
+</style></head><body><main class="app">
+<h1>비표 계산기</h1><p class="sub">비표를 입력하면 판매 마지막 날과 폐기일을 계산합니다.</p>
+<label class="label" for="code">비표</label><input id="code" value="신4 W48" placeholder="예: 신4 W48" autocomplete="off" autocapitalize="characters">
+<label class="label" for="year">입고 연도</label><input id="year" type="number" inputmode="numeric" min="2000" max="2100">
+<button id="calc">날짜 계산하기</button><div id="error" class="error"></div>
+<section id="result" class="result">
+<div class="row"><span class="muted">요일 코드</span><b id="weekday"></b></div>
+<div class="row"><span class="muted">입고 주차</span><b id="week"></b></div>
+<div class="row"><span class="muted">판매 가능 기간</span><b id="days"></b></div>
+<div class="row"><span class="muted">입고일</span><b id="arrival"></b></div>
+<div class="last"><small>판매 가능 마지막 날</small><strong id="last"></strong></div>
+<div class="discard"><small>폐기 시작일</small><strong id="discard"></strong></div>
+</section></main><p class="foot">계산 결과는 입력한 비표와 주차 기준에 따른 참고 정보입니다.<br>실제 폐기 처리는 매장 및 회사의 공식 선도 관리 기준을 우선하세요.</p>
+<script>
+const codes=['신','선','한','홈','플','러','스'];
+const names=['월요일','화요일','수요일','목요일','금요일','토요일','일요일'];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+function isoMonday(year,week){const jan4=new Date(Date.UTC(year,0,4));const day=jan4.getUTCDay()||7;const monday=new Date(jan4);monday.setUTCDate(jan4.getUTCDate()-day+1+(week-1)*7);const check=new Date(monday);check.setUTCDate(monday.getUTCDate()+3);if(check.getUTCFullYear()!==year)return null;return monday;}
+function fmt(d){return `${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 (${names[(d.getUTCDay()+6)%7]})`;}
+function calculate(){ $('error').style.display='none';$('result').style.display='none';const raw=$('code').value.trim().replace(/\s+/g,'').toUpperCase();const m=raw.match(/^([신선한홈플러스])(\d{1,2})W(\d{1,2})$/);if(!m){showError('비표 형식을 확인해 주세요. 예: 신4 W48');return;}const code=m[1],days=Number(m[2]),week=Number(m[3]),year=Number($('year').value);if(!Number.isInteger(year)||year<2000||year>2100){showError('입고 연도를 2000~2100 사이로 입력해 주세요.');return;}if(days<1||days>31){showError('판매 가능 일수는 1~31일로 입력해 주세요.');return;}if(week<1||week>53){showError('주차는 1~53 사이로 입력해 주세요.');return;}const monday=isoMonday(year,week);if(!monday){showError(`${year}년에는 ISO ${week}주차가 존재하지 않습니다.`);return;}const offset=codes.indexOf(code);const arrival=new Date(monday);arrival.setUTCDate(monday.getUTCDate()+offset);const last=new Date(arrival);last.setUTCDate(arrival.getUTCDate()+days-1);const discard=new Date(last);discard.setUTCDate(last.getUTCDate()+1);$('weekday').textContent=names[offset];$('week').textContent=`${year}년 ${week}주차`;$('days').textContent=`${days}일 (입고 당일 포함)`;$('arrival').textContent=fmt(arrival);$('last').textContent=fmt(last);$('discard').textContent=fmt(discard);$('result').style.display='block';}
+function showError(s){$('error').textContent=s;$('error').style.display='block';}
+$('year').value=new Date().getFullYear();$('calc').addEventListener('click',calculate);$('code').addEventListener('keydown',e=>{if(e.key==='Enter')calculate();});calculate();
+</script></body></html>
